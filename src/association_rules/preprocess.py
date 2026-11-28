@@ -35,3 +35,17 @@ def build_basket(df: pd.DataFrame, min_invoices: int = 5) -> pd.DataFrame:
 
     print(f"[build_basket] shape: {basket.shape} | saved to {config.CLEAN_RETAIL_BASKET}")
     return basket
+
+
+
+def top_items_summary(df: pd.DataFrame, top_n: int = 20) -> pd.DataFrame:
+    """جدول أكتر المنتجات مبيعًا (بعدد الفواتير اللي ظهر فيها المنتج)"""
+    top = (
+        df.groupby("Description")["InvoiceNo"]
+        .nunique()
+        .sort_values(ascending=False)
+        .head(top_n)
+        .reset_index()
+    )
+    top.columns = ["Description", "n_invoices"]
+    return top
