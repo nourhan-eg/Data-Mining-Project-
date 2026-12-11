@@ -21,19 +21,25 @@ from src.classification.clean import get_feature_types
 def build_preprocessor(categorical_cols: list, numeric_cols: list, k: int = 20) -> object:
 
     transformers_list = []
+    # create the numeric_cols pipline
     if numeric_cols:
         numeric_pipe = Pipeline(
             steps=[
+                # if there is missing values-> replace with the median
                 ("imputer", SimpleImputer(strategy="median")),
+                # to make the feature in the relevant scale
                 ("scaler", StandardScaler()),
             ]
         )
         transformers_list.append(("num", numeric_pipe, list(numeric_cols)))
 
+    # create the categorical_cols pipline
     if categorical_cols:
         categorical_pipe = Pipeline(
             steps=[
+                # if there is missing values-> replace with the most frequent value
                 ("imputer", SimpleImputer(strategy="most_frequent")),
+                # encoding the category fields
                 ("encoder", OneHotEncoder(handle_unknown="ignore", sparse_output=False)),
             ]
         )
@@ -48,7 +54,9 @@ def build_preprocessor(categorical_cols: list, numeric_cols: list, k: int = 20) 
     pipeline = Pipeline(
         steps=[
             ("preprocessor", column_transformer),
+            # compute the different with values , remove any feature with variance =0
             ("variance", VarianceThreshold(threshold=0.0)),
+            # select the best 20 column
             ("selector", SelectKBest(score_func=f_classif, k=k)),
         ]
     )
@@ -59,6 +67,8 @@ def build_preprocessor(categorical_cols: list, numeric_cols: list, k: int = 20) 
 def _resolve_feature_types(X_train: pd.DataFrame) -> tuple[list, list]:
     """Identify categorical and numeric columns using clean.get_feature_types."""
     categorical_cols, numeric_cols = get_feature_types(X_train)
+
+    # ensure the numeric columns is numeric values
     extra_cat = [
         c for c in numeric_cols
         if not pd.api.types.is_numeric_dtype(X_train[c])
@@ -125,18 +135,20 @@ def resample_train(
     method: str = "smote",
     random_state: int = config.RANDOM_STATE,
 ) -> tuple:
-    """SMOTE on the TRAINING set only; returns (X_res, y_res).
-    Under CV use an imblearn Pipeline so it runs inside each fold.
-    Never call on test/validation data. (class weights: set in the classifier)"""
 
+    # Normalization
     method_norm = method.lower().strip()
+
     if method_norm == "none":
         return X_train_t.copy(), y_train.copy()
 
     if method_norm in ("random", "oversample", "random_oversample"):
         sampler = RandomOverSampler(random_state=random_state)
         X_res, y_res = sampler.fit_resample(X_train_t, y_train)
+
+
     elif method_norm == "smote":
+        #generate Synthetic Samples
         class_counts = y_train.value_counts()
         min_count = int(class_counts.min())
         X_work, y_work = X_train_t, y_train
