@@ -18,7 +18,7 @@ MODELS_DIR = getattr(config, "MODELS_DIR", config.PROJECT_ROOT / "src" / "models
 _REGRESSORS = {
     "linear": lambda: LinearRegression(),
     "random_forest": lambda: RandomForestRegressor(
-        n_estimators=100, random_state=config.RANDOM_STATE, n_jobs=-1
+        n_estimators=100, max_depth=10, random_state=config.RANDOM_STATE, n_jobs=-1
     ),
 }
 
@@ -56,7 +56,7 @@ def train_regressor(
 
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
     path = MODELS_DIR / f"student_{model_type}.joblib"
-    joblib.dump(model, path)
+    joblib.dump(model, path, compress=3)
     print(f"[train_regressor] trained {model_type} on {X_train.shape}; saved to {path}")
     return model
 
